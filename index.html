@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Palmon: Survival — Skill & Camp Tracker</title>
+  <style>
+    :root {
+      --bg:#070c17; --panel:#0d1424; --panel2:#101827; --line:#263248;
+      --text:#eef4ff; --muted:#92a0b8; --teal:#42d5c4; --cyan:#65bdf6;
+      --amber:#f4c96b; --purple:#b693f8; --green:#61d6a7; --rose:#f08b9c;
+    }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; color:var(--text); background:radial-gradient(circle at 85% -10%,rgba(39,94,126,.18),transparent 28%),var(--bg); }
+    button,input,select { font:inherit; }
+    button { cursor:pointer; }
+    .shell { max-width:1460px; margin:auto; padding:24px 28px 48px; }
+    .topbar { display:flex; align-items:flex-end; justify-content:space-between; gap:20px; padding-bottom:18px; border-bottom:1px solid #18243a; }
+    .eyebrow { display:inline-flex; gap:8px; align-items:center; border:1px solid rgba(66,213,196,.25); background:rgba(66,213,196,.07); color:var(--teal); border-radius:99px; padding:6px 10px; font-size:11px; font-weight:800; letter-spacing:.04em; }
+    h1 { margin:9px 0 5px; font-size:26px; letter-spacing:-.03em; }
+    .subtitle { margin:0; color:var(--muted); font-size:12px; }
+    .actions { display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+    .btn { border:1px solid var(--line); background:#172036; color:#dfe7f5; border-radius:9px; padding:9px 12px; font-size:12px; font-weight:750; }
+    .btn:hover { border-color:#53627d; transform:translateY(-1px); }
+    .btn.primary { background:#1d9d91; border-color:#42d5c4; color:white; }
+    .kpis { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:12px; margin:18px 0; }
+    .card { border:1px solid rgba(38,50,72,.85); background:linear-gradient(145deg,rgba(17,27,46,.97),rgba(10,16,29,.97)); border-radius:14px; }
+    .kpi { padding:14px 16px; min-height:104px; }
+    .label { color:#93a2b9; font-size:10px; font-weight:800; letter-spacing:.09em; text-transform:uppercase; }
+    .metric { margin-top:9px; font-size:24px; font-weight:850; font-variant-numeric:tabular-nums; }
+    .hint { color:#687790; font-size:10px; margin-top:5px; }
+    #fruitCount { width:100%; border:1px solid #34425b; border-radius:8px; background:#08101e; color:var(--amber); font-weight:850; font-size:18px; padding:7px 9px; }
+    .banner { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; border:1px solid rgba(66,213,196,.25); background:linear-gradient(90deg,rgba(33,165,151,.09),rgba(101,189,246,.07)); border-radius:14px; padding:14px 16px; margin-bottom:16px; }
+    .banner strong { color:var(--teal); }
+    .banner-step { color:#cbd5e6; background:rgba(7,12,23,.58); border:1px solid #1d2940; border-radius:9px; padding:9px 11px; font-size:12px; }
+    .workspace { padding:10px; }
+    .toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px; }
+    .tabs { display:flex; flex-wrap:wrap; gap:4px; border:1px solid #202d42; background:#080e1a; border-radius:10px; padding:4px; }
+    .tab { border:0; background:transparent; color:#9aa8bd; border-radius:7px; padding:8px 10px; font-size:12px; font-weight:800; }
+    .tab.active { background:var(--teal); color:#071418; }
+    .filters { display:flex; align-items:center; gap:7px; flex-wrap:wrap; justify-content:flex-end; }
+    .field { height:35px; border:1px solid #34425b; background:#08101e; color:#dae3f0; border-radius:8px; padding:0 9px; font-size:12px; }
+    #search { width:230px; }
+    .tablewrap { overflow:auto; border:1px solid #202b40; border-radius:10px; }
+    table { width:100%; border-collapse:collapse; min-width:1050px; }
+    th { text-align:left; color:#8e9db4; background:#090f1b; border-bottom:1px solid #202b40; padding:11px 12px; font-size:10px; letter-spacing:.06em; text-transform:uppercase; white-space:nowrap; }
+    td { border-bottom:1px solid rgba(32,43,64,.75); padding:10px 12px; font-size:12px; vertical-align:middle; }
+    tbody tr:hover { background:rgba(66,213,196,.035); }
+    .name { font-weight:850; white-space:nowrap; }
+    .mono { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-variant-numeric:tabular-nums; }
+    .muted { color:var(--muted); }
+    .right { text-align:right; }
+    .center { text-align:center; }
+    .badges { display:flex; gap:4px; flex-wrap:wrap; min-width:150px; }
+    .badge { display:inline-flex; align-items:center; border:1px solid #38475f; background:#172136; color:#b9c5d7; border-radius:6px; padding:3px 6px; font-size:10px; font-weight:750; }
+    .badge.teal { color:#79ddd1; border-color:rgba(66,213,196,.28); background:rgba(66,213,196,.08); }
+    .badge.amber { color:#f4cd80; border-color:rgba(244,201,107,.28); background:rgba(244,201,107,.08); }
+    .badge.purple { color:#c7adff; border-color:rgba(182,147,248,.28); background:rgba(182,147,248,.08); }
+    .badge.sky { color:#91c9f5; border-color:rgba(101,189,246,.28); background:rgba(101,189,246,.08); }
+    .badge.green { color:#86ddb8; border-color:rgba(97,214,167,.28); background:rgba(97,214,167,.08); }
+    .edit { border:1px solid #34425b; background:#172036; color:#dfe7f5; border-radius:7px; padding:6px 8px; font-size:11px; }
+    .edit:hover { border-color:var(--teal); color:var(--teal); }
+    .panel { display:none; }
+    .panel.active { display:block; }
+    .traitgrid { display:grid; grid-template-columns:repeat(2,minmax(150px,1fr)); gap:5px; }
+    .modal-backdrop { display:none; position:fixed; inset:0; z-index:20; background:rgba(3,7,15,.82); align-items:center; justify-content:center; padding:20px; }
+    .modal-backdrop.open { display:flex; }
+    .modal { width:min(660px,100%); max-height:88vh; overflow:auto; border:1px solid #34425b; background:#0d1424; border-radius:16px; padding:20px; box-shadow:0 24px 80px rgba(0,0,0,.45); }
+    .modalhead { display:flex; justify-content:space-between; gap:12px; align-items:flex-start; border-bottom:1px solid #263248; padding-bottom:12px; }
+    .modalhead h2 { margin:0; font-size:20px; }
+    .modalhead p { margin:4px 0 0; color:var(--muted); font-size:11px; }
+    .slots { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin:16px 0; }
+    .slot { display:flex; align-items:center; gap:8px; border:1px solid #27344b; background:#080e1a; border-radius:9px; padding:8px 10px; }
+    .slot span { color:#66768e; font-size:11px; font-weight:800; }
+    .slot input { width:100%; border:0; outline:0; background:transparent; color:white; font-size:12px; font-weight:700; }
+    .modalactions { display:flex; gap:8px; margin-top:12px; }
+    .details { border:1px solid #263248; border-radius:10px; background:#090f1b; padding:12px; color:#aebbd0; font-size:12px; line-height:1.6; }
+    .empty { padding:42px; text-align:center; color:var(--muted); }
+    @media(max-width:1000px) { .kpis{grid-template-columns:repeat(3,1fr)} .toolbar{align-items:flex-start;flex-direction:column}.filters{justify-content:flex-start}.topbar{align-items:flex-start;flex-direction:column}.banner{grid-template-columns:1fr}.actions{justify-content:flex-start} }
+    @media(max-width:620px) { .shell{padding:16px 12px}.kpis{grid-template-columns:repeat(2,1fr)} h1{font-size:21px}.filters{width:100%}#search{width:100%}.slots{grid-template-columns:1fr}.topbar{gap:12px} }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div>
+        <div class="eyebrow"><span>Palmon: Survival</span><span>•</span><span>Unified Combat & Camp Dashboard • v3.17.6</span></div>
+        <h1>Skill Priority, Traits &amp; Camp Workers Tracker</h1>
+        <p class="subtitle">Combat: <span style="color:#79ddd1">Top-Right (Active/Rage)</span> → <span style="color:#91c9f5">Bottom-Left (Passive)</span> → <span>Top-Left (Basic)</span></p>
+      </div>
+      <div class="actions">
+        <button class="btn primary" id="importCsv">Import CSV</button>
+        <button class="btn" id="exportCsv">Export Active CSV</button>
+        <button class="btn" id="backupJson">Backup All JSON</button>
+      </div>
+      <input type="file" id="csvFile" accept=".csv,text/csv" hidden>
+      <input type="file" id="jsonFile" accept="application/json" hidden>
+    </header>
+
+    <section class="kpis">
+      <div class="card kpi"><div class="label">Skill Fruits</div><div style="margin-top:7px"><input id="fruitCount" type="number" min="0" value="1715"></div><div class="hint">Saved locally</div></div>
+      <div class="card kpi"><div class="label">Owned Palmons</div><div class="metric" id="ownedCount">17</div><div class="hint">Active combat roster</div></div>
+      <div class="card kpi"><div class="label">Total Owned CP</div><div class="metric mono" id="ownedCp">32.9M</div><div class="hint">Summed across owned URs</div></div>
+      <div class="card kpi"><div class="label">Unowned Previews</div><div class="metric" id="previewCount" style="color:var(--purple)">12</div><div class="hint">Lvl 300 / 5★ profiles</div></div>
+      <div class="card kpi"><div class="label">Camp Buildings</div><div class="metric" id="buildingCount" style="color:var(--teal)">15</div><div class="hint">Guide worker setups</div></div>
+      <div class="card kpi"><div class="label">Workers Assigned</div><div class="metric" id="assignedCount" style="color:var(--green)">0</div><div class="hint">Tracked in Camp tab</div></div>
+    </section>
+
+    <section class="banner" id="planBanner">
+      <div class="banner-step"><strong>1. Ninjump:</strong> Top-Right <span class="muted">(Strike Like a Waterfall)</span> <span class="mono" style="color:var(--amber)">Lvl 25 → 30</span></div>
+      <div class="banner-step"><strong style="color:#91c9f5">2. Fingenue:</strong> Top-Right <span class="muted">(Waterspout)</span> <span class="mono" style="color:var(--amber)">Lvl 18+</span></div>
+      <div class="banner-step"><strong style="color:var(--purple)">3. Reserve Fruits:</strong> Hold remaining Skill Fruits for owned priorities.</div>
+    </section>
+
+    <section class="card workspace">
+      <div class="toolbar">
+        <nav class="tabs" id="tabs">
+          <button class="tab active" data-tab="owned">Owned Palmons</button>
+          <button class="tab" data-tab="unowned">Unowned Previews</button>
+          <button class="tab" data-tab="workers">Camp Workers</button>
+          <button class="tab" data-tab="passives">Camp Passive Skills</button>
+        </nav>
+        <div class="filters">
+          <input class="field" id="search" type="search" placeholder="Search name, skill, trait…">
+          <select class="field" id="elementFilter"><option value="All">All Elements</option></select>
+          <select class="field" id="statusFilter" hidden><option value="All">All Assignment</option><option>Assigned</option><option>Unassigned</option></select>
+          <button class="btn" id="resetFilters">Reset Filters</button>
+          <button class="btn" id="optimize" style="border-color:#42a58f;color:#75dac5">Optimize Traits</button>
+        </div>
+      </div>
+
+      <div class="panel active" id="ownedPanel">
+        <div class="tablewrap"><table><thead><tr><th>Palmon</th><th>Traits</th><th>4-Slot Loadout</th><th class="right">CP</th><th>Basic (TL)</th><th class="center">Rage</th><th class="center">Passive</th><th class="center">Evo</th><th>1st Priority</th><th class="center">Actions</th></tr></thead><tbody id="ownedBody"></tbody></table></div>
+      </div>
+      <div class="panel" id="unownedPanel">
+        <div class="tablewrap"><table><thead><tr><th>Palmon</th><th>Element / Role</th><th>Traits</th><th>4-Slot Loadout</th><th class="right">Preview CP</th><th class="right">ATK</th><th class="right">DEF</th><th class="right">HP</th><th>Priority</th><th class="center">Actions</th></tr></thead><tbody id="unownedBody"></tbody></table></div>
+      </div>
+      <div class="panel" id="workersPanel">
+        <div class="tablewrap"><table><thead><tr><th>Building</th><th>Category</th><th>Worker</th><th class="center">Rank</th><th class="center">Copies</th><th>4-Slot Trait Loadout</th><th>Guide Notes</th><th class="center">Assigned</th><th class="center">Actions</th></tr></thead><tbody id="workersBody"></tbody></table></div>
+      </div>
+      <div class="panel" id="passivesPanel">
+        <div class="tablewrap"><table><thead><tr><th>Palmon</th><th>Rarity</th><th>Element</th><th>Building / Role</th><th>Passive Skill</th><th>Max Effect &amp; Ascension</th><th class="center">Active / Ready</th></tr></thead><tbody id="passivesBody"></tbody></table></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modalhead"><div><h2 id="modalTitle"></h2><p id="modalSubtitle"></p></div><button class="btn" id="closeModal">Close</button></div>
+      <div class="slots" id="modalSlots"></div>
+      <div class="modalactions"><button class="btn primary" id="applyRecommended">Apply Recommended</button><button class="btn" id="clearSlots">Clear Slots</button></div>
+      <div class="details" id="modalDetails" style="margin-top:14px"></div>
+    </div>
+  </div>
+
+  <script>
+    const owned = [
+      ["Ninjump","Water","DPS","5070220","Flow Like a River","25","1","Max","Strike Like a Waterfall (TR: 25 → 30)","Waterfall"],
+      ["Gnashley","Water","Shield","3945703","Whiplash","1","20","Locked","Bottom-Left Passive (Lvl 20)","Whiplash"],
+      ["Fingenue","Water","DPS, Gatherer","3423560","Spurt","18","1","Max","Waterspout (TR)","Spurt"],
+      ["Mantleray","Electric","DPS, Gatherer","2529740","Lightning Bolt","10","15","Locked","Top-Right Active/Rage (Lvl 10)","Lightning"],
+      ["Dolphriend","Water","Shield, Axe","2471228","Smash","1","25","Max","Bottom-Left Passive (Lvl 25)","Smash"],
+      ["Baboom","Earth","DPS, Axe","2351840","Stifle","1","20","Locked","Bottom-Left Passive (Lvl 20)","Stifle"],
+      ["Lucidina","Water","DPS","2034740","Phantasm","9","5","Locked","Top-Right Active/Rage (Lvl 9)","Phantasm"],
+      ["Limudroid","Electric","DPS, Gatherer","1975640","Energy Ball","1","20","Locked","Top-Right Active/Rage (Lvl 1)","Energy"],
+      ["Abuzzinian","Electric","Shield, Gatherer","1585940","Electric Surge","11","1","Locked","Top-Right Active/Rage (Lvl 11)","Surge"],
+      ["Fulgairy","Electric","Shield","1585640","Thundercrack","1","10","Locked","Top-Right Active/Rage (Lvl 1)","Thunder"],
+      ["Surveilynx","Earth","DPS","1484600","Snap Shot","1","10","Locked","Top-Right Active/Rage (Lvl 1)","Shot"],
+      ["Kungpaw","Water","Shield","1208840","Hydro Punch","1","10","Locked","Top-Right Active/Rage (Lvl 1)","Punch"],
+      ["Ghillant","Earth","Shield","1208840","Blitz","10","1","Locked","Top-Right Active/Rage (Lvl 10)","Blitz"],
+      ["Woozard","Earth","DPS, Axe","1089800","Shroomshot","5","1","Locked","Top-Right Active/Rage (Lvl 5)","Shroomshot"],
+      ["Magmolin","Fire","Shield","605480","Claw","1","10","Locked","Top-Right Active/Rage (Lvl 1)","Claw"],
+      ["Hoofrit","Fire","DPS","525980","Fiery Charge","5","1","Locked","Top-Right Active/Rage (Lvl 5)","Charge"],
+      ["Barkplug","Electric","Core Meta","476780","Not shown","1","1","Locked","Top-Right Active/Rage","Core"]
+    ];
+    const unowned = [
+      ["Glacewing","Ice","Origin DPS","7893030","83645","14597","10667370","Rage → Passive → Basic"],
+      ["Revontulet","Fire","Fire DPS","5271920","68590","11629","8520696","Rage → Passive → Basic"],
+      ["Battereina","Electric","Electric DPS","5271920","68567","11610","8520221","Rage → Passive → Basic"],
+      ["Pipistrigoi","Fire","Fire DPS","5271920","68562","11603","8520121","Rage → Passive → Basic"],
+      ["Blazeal","Fire","Fire DPS","5271920","68494","11634","8525671","Rage → Passive → Basic"],
+      ["Salamantis","Earth","Earth DPS","5271920","68447","11649","8524111","Rage → Passive → Basic"],
+      ["Escarffier","Fire","Tank / Support","5271920","57163","13914","10224986","Rage/Heal → Passive → Basic"],
+      ["Regalion","Water","Tank / Support","5271920","57145","13936","10224446","Rage → Passive → Basic"],
+      ["Statchew","Earth","Earth Tank","5271920","57099","14000","10231814","Passive/DEF → Rage → Basic"],
+      ["Oleana","Earth","Earth UR","5271920","68500","12000","8520000","Rage → Passive → Basic"],
+      ["Spookaboo","Fire","Fire UR","5271920","68500","12000","8520000","Rage → Passive → Basic"],
+      ["Sunplume","Fire","Fire UR","5271920","68500","12000","8520000","Rage → Passive → Basic"]
+    ];
+    const workers = [
+      ["Camp","Camp Progress","Maximito","SSAB",4,"S Turbo Builder, A Turbo Builder, B Turbo Builder, S Caffeinated","Build speed priority"],
+      ["Field Labs","Camp Progress","Voltbolt","SSAB",4,"S Prodigy, A Prodigy, B Prodigy, S Caffeinated","Research speed priority"],
+      ["Wood Stockpile","Storage","Cerverdant","SASS",4,"S Supersonic, S+ Lightspeed, S Caffeinated, S Light Eater","Mobility + sustain"],
+      ["Ore Stockpile","Storage","Terrastudo","SASS",4,"S Supersonic, S+ Lightspeed, S Caffeinated, S Light Eater","Mobility + sustain"],
+      ["Table Saws","Resource Production","Herculeaf","SSAB",4,"S Wood Whiz, A Saw Savant, B Workshopper, S+ Timber Tycoon","Wood production"],
+      ["Furnaces","Resource Production","Vulcanid","SSAB",4,"S Forge Fanatic, A Bellow Fellow, B Anvil Adept, S+ Metal Maestro","Steel production"],
+      ["Power Plants","Resource Production","Thunderclawd","SABB",4,"S Electric Frenzy, A Lightning Affinity, B Battery Pack, B E-Conductor","Electricity production"],
+      ["Shop","Resource Production","Rotorlotor","SSSS",4,"S+ Lightspeed, S Temperate, S Caffeinated, S Light Eater","Gold production"],
+      ["Armigo Huts","Combat","Bruiseberry","SSAB",4,"S Coach, A Coach, B Coach, S Caffeinated","Training speed"],
+      ["Hospitals","Combat","Lendanear","SSAB",4,"S Healing Touch, A Healing Touch, B Healing Touch, S Caffeinated","Recovery speed"],
+      ["Dreamium Sievers","Equipment","Axollium","SSAB",4,"S Dreamium Hunter, A Dreamium Hunter, B Dreamium Hunter, S Caffeinated","Dreamium output"],
+      ["Alchemy Labs","Equipment","Wyvierno","SSAB",4,"S Alchemist, A Alchemist, B Alchemist, S Caffeinated","Temperite output"],
+      ["Farms (Planting)","Food","Flouffant","SASS",2,"S Supersonic, S+ Lightspeed, S Caffeinated, S Light Eater","Crop production"],
+      ["Farms (Watering)","Food","Graffity","SASS",2,"S Supersonic, S+ Lightspeed, S Caffeinated, S Light Eater","Watering speed"],
+      ["Mastery Hall","Season 2","Sunplume","SSSS",1,"S+ Lightspeed, S Temperate, S Caffeinated, S Light Eater","Season 2 mastery"]
+    ];
+    const passives = [
+      ["Sunplume","UR","Fire","Global / Palmon Bed","Blazing Motivation","+100% Bed XP; +10% Crit Rate","Always active"],
+      ["Oleana","UR","Earth","Global / Hospital","Leafy Hug","+1.5M HP to all Palmon; +5,000 Hospital capacity","Always active"],
+      ["Kungpaw","UR","Water","Global / Back-Row","Shifu's Guidance","Back-row takes 20% less Rage damage","Always active"],
+      ["Limudroid","UR","Electric","Field Labs","Whiz Kid","+30% tech research speed","Camp / Tech Research"],
+      ["Magmolin","UR","Fire","Furnaces","Tempered Steel","+100% Steel output","Camp Furnaces"],
+      ["Baboom","UR","Earth","Table Saws","Steel Smarts","+100% Lumber output; Rage +30%","Camp Table Saws"],
+      ["Surveilynx","UR","Earth","Camp Defense","Tactical Drills","Quick Train 1,000 Armigo/day","Camp Defense"],
+      ["Maximito","SSR","Water","Camp","Big Little Builder","Construction time -64 min","Construction"],
+      ["Voltbolt","SSR","Electric","Field Labs","Quick Study","Research time -64 min","Research"],
+      ["Incineraptor","SSR","Fire","Intel Quests","Eagle Eye","Up to 42 treasure chests/day","Intel Quests"],
+      ["Meowdame","SSR","Water","Bullymon Hunting","Miracle-Maker","+75% Bullymon resource rewards","Combat"],
+      ["Herculeaf","SR","Earth","Table Saws","Bear-y Strong","+35% Lumber output","Sawing"]
+    ];
+    const combatPresets = ["Warlike","Heartless","Deadeye","Blessed","Diamond Skull","Iron Will","Vigorous","Unshakeable","Clear Headed","Elusive"];
+    const campPresets = ["S+ Lightspeed","S Temperate","S Caffeinated","S Light Eater","S Supersonic","S Turbo Builder","S Prodigy","S Coach","S Healing Touch","S Alchemist"];
+    const state = JSON.parse(localStorage.getItem("palmonTrackerState") || "{}");
+    let activeTab="owned", modalKey=null, modalType=null;
+    state.slots ||= {};
+    state.assigned ||= {};
+    state.fruits = state.fruits ?? 1715;
+    document.getElementById("fruitCount").value=state.fruits;
+    function fmt(n){return Number(n||0).toLocaleString("en-US")}
+    function badge(t){const x=t.toLowerCase(); if(x.includes("water")||x.includes("ice"))return"teal";if(x.includes("electric"))return"amber";if(x.includes("fire"))return"rose";if(x.includes("earth"))return"green";if(x.includes("ur"))return"purple";return""}
+    function traitBadges(text){return text.split(", ").filter(Boolean).map(t=>`<span class="badge ${badge(t)}">${t}</span>`).join("")}
+    function save(){localStorage.setItem("palmonTrackerState",JSON.stringify(state));document.getElementById("assignedCount").textContent=Object.values(state.assigned).filter(Boolean).length}
+    function slotKey(type,name){return `${type}:${name}`}
+    function defaults(type,name){if(type==="worker"){const w=workers.find(x=>x[2]===name);return w?w[5].split(", "):[]}const p=(type==="owned"?owned:unowned).find(x=>x[0]===name);if(type==="owned")return p&&p[1]==="Water"?["Warlike","Heartless","Deadeye","Clear Headed"]:["Warlike","Heartless","Deadeye","Vigorous"];return["Warlike","Heartless","Deadeye","Vigorous"]}
+    function getSlots(type,name){return state.slots[slotKey(type,name)]||defaults(type,name)}
+    function setSlots(type,name,v){state.slots[slotKey(type,name)]=v;save();render()}
+    function slotPills(v){return `<div class="traitgrid">${v.map((x,i)=>`<span class="badge ${x.includes("S+")||x==="Warlike"||x==="Heartless"?"amber":x.includes("A ")?"purple":x.includes("B ")?"sky":"teal"}">${x||`Slot ${i+1}`}</span>`).join("")}</div>`}
+    function rankPills(r){return r.split("").map(x=>`<span class="badge ${x==="S"?"amber":x==="A"?"purple":"sky"}">${x}</span>`).join("")}
+    function matchesSearch(row){const q=document.getElementById("search").value.trim().toLowerCase();return !q||row.join(" ").toLowerCase().includes(q)}
+    function renderOwned(){
+      const el=document.getElementById("elementFilter").value;
+      const rows=owned.filter(r=>r.join(" ").length&&(el==="All"||r[1]===el)&&matchesSearch(r));
+      document.getElementById("ownedBody").innerHTML=rows.length?rows.map(r=>`<tr><td class="name">${r[0]}</td><td><div class="badges">${traitBadges(r[1]+", "+r[2])}</div></td><td>${slotPills(getSlots("owned",r[0]))}</td><td class="right mono" style="color:var(--cyan)">${fmt(r[3])}</td><td class="muted">${r[4]}</td><td class="center mono" style="color:var(--amber);font-weight:800">${r[5]}</td><td class="center mono" style="color:var(--green);font-weight:800">${r[6]}</td><td class="center"><span class="badge ${r[7]==="Max"?"green":""}">${r[7]}</span></td><td style="color:#79ddd1">${r[8]}</td><td class="center"><button class="edit" data-modal="owned:${r[0]}">Edit Traits</button></td></tr>`).join(""):`<tr><td colspan="10" class="empty">No owned Palmons match your filters.</td></tr>`;
+      const total=owned.reduce((n,r)=>n+Number(r[3]),0);document.getElementById("ownedCp").textContent=fmt(total);
+    }
+    function renderUnowned(){
+      const el=document.getElementById("elementFilter").value;
+      const rows=unowned.filter(r=> (el==="All"||r[1]===el)&&matchesSearch(r));
+      document.getElementById("unownedBody").innerHTML=rows.length?rows.map(r=>`<tr><td class="name">${r[0]}</td><td><span class="badge ${badge(r[1])}">${r[1]} / ${r[2]}</span></td><td><div class="badges">${traitBadges(r[1]+", "+r[2])}</div></td><td>${slotPills(getSlots("unowned",r[0]))}</td><td class="right mono" style="color:var(--cyan);font-weight:800">${fmt(r[3])}</td><td class="right mono">${fmt(r[4])}</td><td class="right mono">${fmt(r[5])}</td><td class="right mono">${fmt(r[6])}</td><td style="color:#79ddd1">${r[7]}</td><td class="center"><button class="edit" data-modal="unowned:${r[0]}">Edit Traits</button></td></tr>`).join(""):`<tr><td colspan="10" class="empty">No preview Palmons match your filters.</td></tr>`;
+    }
+    function renderWorkers(){
+      const q=document.getElementById("search").value.trim().toLowerCase();
+      const status=document.getElementById("statusFilter").value;
+      const rows=workers.filter(r=>(!q||r.join(" ").toLowerCase().includes(q))&&(status==="All"||(status==="Assigned"&&state.assigned[r[2]])||(status==="Unassigned"&&!state.assigned[r[2]])));
+      document.getElementById("workersBody").innerHTML=rows.length?rows.map(r=>{const assigned=!!state.assigned[r[2]];return `<tr><td class="name">${r[0]}</td><td class="muted">${r[1]}</td><td style="color:#79ddd1;font-weight:800">${r[2]}</td><td class="center"><div class="badges" style="justify-content:center">${rankPills(r[3])}</div></td><td class="center"><span class="badge amber mono">${r[4]}x</span></td><td>${slotPills(getSlots("worker",r[2]))}</td><td class="muted">${r[6]}</td><td class="center"><button class="edit assign" data-worker="${r[2]}">${assigned?"Assigned":"Mark"}</button></td><td class="center"><button class="edit" data-modal="worker:${r[2]}">Edit Traits</button></td></tr>`}).join(""):`<tr><td colspan="9" class="empty">No camp workers match your filters.</td></tr>`;
+      document.getElementById("assignedCount").textContent=Object.values(state.assigned).filter(Boolean).length;
+    }
+    function renderPassives(){
+      const el=document.getElementById("elementFilter").value;const q=document.getElementById("search").value.trim().toLowerCase();
+      const rows=passives.filter(r=>(el==="All"||r[2]===el)&&(!q||r.join(" ").toLowerCase().includes(q)));
+      document.getElementById("passivesBody").innerHTML=rows.length?rows.map(r=>`<tr><td class="name">${r[0]}</td><td><span class="badge ${r[1]==="UR"?"amber":r[1]==="SSR"?"purple":"sky"}">${r[1]}</span></td><td><span class="badge ${badge(r[2])}">${r[2]}</span></td><td style="color:#79ddd1">${r[3]}</td><td style="font-weight:800">${r[4]}</td><td class="muted">${r[5]}<div style="margin-top:4px;font-size:10px">${r[6]}</div></td><td class="center"><button class="edit passive" data-passive="${r[0]}">Ready</button></td></tr>`).join(""):`<tr><td colspan="7" class="empty">No passive skills match your filters.</td></tr>`;
+    }
+    function render(){
+      const elements=[...new Set([...owned.map(r=>r[1]),...unowned.map(r=>r[1])])].sort();
+      const el=document.getElementById("elementFilter");const cur=el.value||"All";el.innerHTML='<option value="All">All Elements</option>'+elements.map(x=>`<option>${x}</option>`).join("");el.value=elements.includes(cur)?cur:"All";
+      renderOwned();renderUnowned();renderWorkers();renderPassives();
+    }
+    function openModal(typeName){
+      const [type,name]=typeName.split(":");modalType=type;modalKey=name;
+      let title=name,subtitle="",details="";
+      if(type==="worker"){const w=workers.find(r=>r[2]===name);subtitle=`Camp Worker • ${w[1]} • Rank ${w[3]} • ${w[4]} copies`;details=w[6];}
+      else{const p=(type==="owned"?owned:unowned).find(r=>r[0]===name);subtitle=type==="owned"?`Owned • CP ${fmt(p[3])} • ${p[1]}`:`Preview • CP ${fmt(p[3])} • ${p[2]}`;details=type==="owned"?`Priority: ${p[8]}<br>Basic: ${p[4]}<br>Rage Lvl ${p[5]} • Passive Lvl ${p[6]}`:`Priority: ${p[7]}<br>ATK ${fmt(p[4])} • DEF ${fmt(p[5])} • HP ${fmt(p[6])}`;}
+      document.getElementById("modalTitle").textContent=title;document.getElementById("modalSubtitle").textContent=subtitle;
+      const slots=getSlots(type,name);
+      document.getElementById("modalSlots").innerHTML=[0,1,2,3].map(i=>`<label class="slot"><span>#${i+1}</span><input class="slotInput" data-index="${i}" value="${slots[i]||""}" list="presetList" placeholder="Empty slot"></label>`).join("")+
+        `<datalist id="presetList">${(type==="worker"?campPresets:combatPresets).map(t=>`<option value="${t}"></option>`).join("")}</datalist>`;
+      document.getElementById("modalDetails").innerHTML=details;
+      document.getElementById("modalBackdrop").classList.add("open");
+    }
+    document.getElementById("tabs").addEventListener("click",e=>{
+      const b=e.target.closest(".tab");if(!b)return;activeTab=b.dataset.tab;
+      document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));
+      document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
+      document.getElementById(activeTab+"Panel").classList.add("active");
+      document.getElementById("statusFilter").hidden=activeTab!=="workers";
+      document.getElementById("planBanner").style.display=(activeTab==="owned"||activeTab==="unowned")?"grid":"none";
+      document.getElementById("elementFilter").style.display=(activeTab==="owned"||activeTab==="unowned"||activeTab==="passives")?"block":"none";
+    });
+    document.addEventListener("click",e=>{
+      const modal=e.target.closest("[data-modal]");if(modal)return openModal(modal.dataset.modal);
+      const assign=e.target.closest(".assign");if(assign){const n=assign.dataset.worker;state.assigned[n]=!state.assigned[n];save();renderWorkers();return}
+      const passive=e.target.closest(".passive");if(passive){passive.textContent=passive.textContent==="Ready"?"Active":"Ready";passive.style.color=passive.textContent==="Active"?"var(--green)":""}
+    });
+    document.getElementById("ownedBody").addEventListener("click",e=>{});
+    document.getElementById("closeModal").onclick=()=>document.getElementById("modalBackdrop").classList.remove("open");
+    document.getElementById("modalBackdrop").onclick=e=>{if(e.target.id==="modalBackdrop")e.target.classList.remove("open")};
+    document.querySelectorAll(".slotInput");
+    document.getElementById("modalSlots").addEventListener("input",e=>{
+      if(!e.target.classList.contains("slotInput"))return;const slots=getSlots(modalType,modalKey);slots[e.target.dataset.index]=e.target.value;setSlots(modalType,modalKey,slots);
+    });
+    document.getElementById("applyRecommended").onclick=()=>{const rec=modalType==="worker"?defaults("worker",modalKey):["Warlike","Heartless","Deadeye","Vigorous"];setSlots(modalType,modalKey,rec);openModal(`${modalType}:${modalKey}`)};
+    document.getElementById("clearSlots").onclick=()=>{setSlots(modalType,modalKey,["","","",""]);openModal(`${modalType}:${modalKey}`)};
+    document.getElementById("search").oninput=render;
+    document.getElementById("elementFilter").onchange=render;
+    document.getElementById("statusFilter").onchange=renderWorkers;
+    document.getElementById("resetFilters").onclick=()=>{document.getElementById("search").value="";document.getElementById("elementFilter").value="All";document.getElementById("statusFilter").value="All";render()};
+    document.getElementById("fruitCount").oninput=e=>{state.fruits=Math.max(0,Number(e.target.value)||0);save()};
+    document.getElementById("exportCsv").onclick=()=>{
+      const rows=activeTab==="owned"?owned.map(r=>[r[0],r[1],r[2],...getSlots("owned",r[0]),r[3],r[8]]):activeTab==="workers"?workers.map(r=>[r[0],r[1],r[2],r[3],...getSlots("worker",r[2]),r[6]]):activeTab==="unowned"?unowned.map(r=>[r[0],r[1],r[2],...getSlots("unowned",r[0]),r[3]]):passives.map(r=>[r[0],r[1],r[2],r[3],r[4],r[5]]);
+      const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download=`palmon-${activeTab}.csv`;a.click();URL.revokeObjectURL(a.href);
+    };
+    document.getElementById("backupJson").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:"application/json"}));a.download="palmon-backup.json";a.click();URL.revokeObjectURL(a.href)};
+    document.getElementById("importCsv").onclick=()=>document.getElementById("csvFile").click();
+    document.getElementById("optimize").onclick=()=>{
+      if(activeTab==="workers")workers.forEach(w=>setSlots("worker",w[2],w[5].split(", ")));
+      else if(activeTab==="unowned")unowned.forEach(p=>setSlots("unowned",p[0],["Warlike","Heartless","Deadeye","Vigorous"]));
+      else owned.forEach(p=>setSlots("owned",p[0],p[1]==="Earth"?["Diamond Skull","Iron Will","Vigorous","Unshakeable"]:["Warlike","Heartless","Deadeye","Clear Headed"]));
+      render();
+    };
+    document.addEventListener("keydown",e=>{if(e.key==="Escape")document.getElementById("modalBackdrop").classList.remove("open")});
+    render();save();
+  </script>
+</body>
+</html>
